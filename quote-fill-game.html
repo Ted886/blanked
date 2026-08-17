@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quote Fill - Classroom Edition</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .screen {
+            display: none;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            margin-top: 20px;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        h2 {
+            color: #764ba2;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            margin: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.1em;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            margin: 10px 0;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .player-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .player-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .quote-display {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            font-size: 1.3em;
+            line-height: 1.8;
+            margin: 20px 0;
+            border-left: 5px solid #667eea;
+        }
+
+        .blank {
+            background: #667eea;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 5px;
+            display: inline-block;
+            min-width: 200px;
+            text-align: center;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .option-card {
+            background: white;
+            border: 3px solid #e0e0e0;
+            padding: 20px;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1.1em;
+        }
+
+        .option-card:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+            transform: translateX(10px);
+        }
+
+        .option-card.selected {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+
+        .leaderboard {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .leaderboard-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px;
+            border-bottom: 2px solid #e0e0e0;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .leaderboard-row:first-child {
+            background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+            border-radius: 10px;
+            font-weight: bold;
+        }
+
+        .leaderboard-row:nth-child(2) {
+            background: linear-gradient(135deg, #c0c0c0 0%, #e8e8e8 100%);
+            border-radius: 10px;
+        }
+
+        .leaderboard-row:nth-child(3) {
+            background: linear-gradient(135deg, #cd7f32 0%, #e8a87c 100%);
+            border-radius: 10px;
+        }
+
+        .timer {
+            text-align: center;
+            font-size: 2em;
+            color: #764ba2;
+            margin: 20px 0;
+            font-weight: bold;
+        }
+
+        .status-message {
+            text-align: center;
+            font-size: 1.5em;
+            color: #667eea;
+            margin: 30px 0;
+            padding: 20px;
+            background: #f8f9ff;
+            border-radius: 15px;
+        }
+
+        .room-code {
+            font-size: 3em;
+            text-align: center;
+            letter-spacing: 10px;
+            color: #667eea;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .instructions {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            padding: 20px;
+            border-radius: 15px;
+            margin: 20px 0;
+        }
+
+        .instructions ul {
+            margin-left: 20px;
+            margin-top: 10px;
+        }
+
+        .instructions li {
+            margin: 10px 0;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .character-count {
+            text-align: right;
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        .feedback {
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            text-align: center;
+            font-size: 1.2em;
+        }
+
+        .feedback.correct {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .feedback.tricked {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .feedback.success {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Welcome Screen -->
+        <div id="welcome-screen" class="screen active">
+            <h1>📚 Quote Fill</h1>
+            <p style="text-align: center; font-size: 1.2em; margin-bottom: 30px;">
+                The classroom game where creativity meets famous quotes!
+            </p>
+            
+            <div class="instructions">
+                <h3>How to Play:</h3>
+                <ul>
+                    <li>A famous quote with a missing part will be displayed</li>
+                    <li>Each player writes a clever fake answer to trick others</li>
+                    <li>The real answer is mixed with all the fake ones</li>
+                    <li>Players vote on what they think is the REAL answer</li>
+                    <li>Points for: tricking others + guessing correctly!</li>
+                </ul>
+            </div>
+
+            <div style="text-align: center; margin-top: 30px;">
+                <button class="btn" onclick="showCreateRoom()">Create Game</button>
+                <button class="btn" onclick="showJoinRoom()">Join Game</button>
+            </div>
+        </div>
+
+        <!-- Create Room Screen -->
+        <div id="create-room-screen" class="screen">
+            <h1>Create Game Room</h1>
+            <div style="text-align: center;">
+                <p>Enter your name to start the game:</p>
+                <input type="text" id="host-name" placeholder="Your name" maxlength="20">
+                <br>
+                <button class="btn" onclick="createRoom()">Create Room</button>
+                <button class="btn" onclick="backToWelcome()">Back</button>
+            </div>
+        </div>
+
+        <!-- Lobby Screen -->
+        <div id="lobby-screen" class="screen">
+            <h1>Game Lobby</h1>
+            <p style="text-align: center;">Share this code with your classmates:</p>
+            <div class="room-code" id="room-code">------</div>
+            
+            <h3>Players Joined (<span id="player-count">1</span>/20):</h3>
+            <div class="player-list" id="lobby-player-list"></div>
+            
+            <div style="text-align: center; margin-top: 30px;">
+                <button class="btn" id="start-game-btn" onclick="startGame()" disabled>Start Game (Min 3 players)</button>
+            </div>
+        </div>
+
+        <!-- Join Room Screen -->
+        <div id="join-room-screen" class="screen">
+            <h1>Join Game</h1>
+            <div style="text-align: center;">
+                <p>Enter the room code:</p>
+                <input type="text" id="room-code-input" placeholder="Room Code" maxlength="6" style="text-align: center; letter-spacing: 5px; font-size: 1.5em;">
+                <br><br>
+                <p>Enter your name:</p>
+                <input type="text" id="player-name" placeholder="Your name" maxlength="20">
+                <br>
+                <button class="btn" onclick="joinRoom()">Join Room</button>
+                <button class="btn" onclick="backToWelcome()">Back</button>
+            </div>
+        </div>
+
+        <!-- Waiting Screen -->
+        <div id="waiting-screen" class="screen">
+            <h1>Waiting for Host</h1>
+            <div class="status-message">
+                You've joined the room! Wait for the host to start the game...
+            </div>
+            <button class="btn" onclick="leaveRoom()">Leave Room</button>
+        </div>
+
+        <!-- Instructions Screen -->
+        <div id="instructions-screen" class="screen">
+            <h1>Round <span id="round-number">1</span></h1>
+            <div class="instructions">
+                <h3>Your Task:</h3>
+                <p>You'll see a famous quote with a blank section. Your job is to write a FAKE answer that sounds believable enough to trick your classmates!</p>
+                <ul>
+                    <li>Be creative and clever</li>
+                    <li>Make it sound authentic</li>
+                    <li>Aim for 20-100 characters</li>
+                    <li>Keep it school-appropriate!</li>
+                </ul>
+            </div>
+            <button class="btn" onclick="startRound()">I'm Ready!</button>
+        </div>
+
+        <!-- Quote Screen -->
+        <div id="quote-screen" class="screen">
+            <h1>Complete the Quote</h1>
+            <div class="timer" id="write-timer">60</div>
+            
+            <div class="quote-display" id="quote-display">
+                Loading quote...
+            </div>
+            
+            <p>Write your fake answer to fill in the blank:</p>
+            <input type="text" id="fake-answer" placeholder="Type your clever answer here..." maxlength="150">
+            <div class="character-count"><span id="char-count">0</span>/150 characters</div>
+            
+            <div style="text-align: center; margin-top: 20px;">
+                <button class="btn" onclick="submitAnswer()">Submit Answer</button>
+            </div>
+        </div>
+
+        <!-- Voting Screen -->
+        <div id="voting-screen" class="screen">
+            <h1>Which One is Real?</h1>
+            <div class="timer" id="vote-timer">30</div>
+            
+            <div class="quote-display" id="vote-quote-display">
+                Loading quote...
+            </div>
+            
+            <p>Choose the answer you think is ACTUALLY correct:</p>
+            <div class="options-grid" id="options-grid"></div>
+        </div>
+
+        <!-- Results Screen -->
+        <div id="results-screen" class="screen">
+            <h1>Round Results</h1>
+            
+            <div class="quote-display" id="results-quote">
+                Loading results...
+            </div>
+            
+            <div id="feedback-container"></div>
+            
+            <div class="leaderboard">
+                <h2>🏆 Leaderboard</h2>
+                <div id="leaderboard-content"></div>
+            </div>
+            
+            <div style="text-align: center; margin-top: 20px;">
+                <button class="btn" id="next-round-btn" onclick="nextRound()">Next Round</button>
+            </div>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="game-over-screen" class="screen">
+            <h1>🎉 Game Over!</h1>
+            
+            <div class="leaderboard">
+                <h2>Final Standings</h2>
+                <div id="final-leaderboard"></div>
+            </div>
+            
+            <div style="text-align: center; margin-top: 30px;">
+                <button class="btn" onclick="location.reload()">Play Again</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game State
+        const state = {
+            screen: 'welcome',
+            roomId: null,
+            isHost: false,
+            playerName: '',
+            players: [],
+            currentRound: 0,
+            maxRounds: 5,
+            quotes: [],
+            currentQuote: null,
+            answers: [],
+            votes: [],
+            scores: {},
+            timer: null,
+            timeLeft: 0
+        };
+
+        // Educational quotes database (school-appropriate)
+        const quotesDatabase = [
+            {
+                quote: "Education is the most powerful weapon which you can use to ____.",
+                author: "Nelson Mandela",
+                answer: "change the world",
+                context: "Speaking about the importance of education in South Africa"
+            },
+            {
+                quote: "The only way to do great work is to ____.",
+                author: "Steve Jobs",
+                answer: "love what you do",
+                context: "Stanford University commencement address, 2005"
+            },
+            {
+                quote: "In the middle of difficulty lies ____.",
+                author: "Albert Einstein",
+                answer: "opportunity",
+                context: "On overcoming challenges in scientific discovery"
+            },
+            {
+                quote: "It always seems impossible until ____.",
+                author: "Nelson Mandela",
+                answer: "it's done",
+                context: "About achieving seemingly impossible goals"
+            },
+            {
+                quote: "The future belongs to those who believe in ____.",
+                author: "Eleanor Roosevelt",
+                answer: "the beauty of their dreams",
+                context: "Encouraging young people to pursue their aspirations"
+            },
+            {
+                quote: "Success is not final, failure is not fatal: it is ____ that counts.",
+                author: "Winston Churchill",
+                answer: "the courage to continue",
+                context: "On perseverance during challenging times"
+            },
+            {
+                quote: "The only impossible journey is ____.",
+                author: "Tony Robbins",
+                answer: "the one you never begin",
+                context: "Motivational speaking on taking action"
+            },
+            {
+                quote: "Believe you can and ____.",
+                author: "Theodore Roosevelt",
+                answer: "you're halfway there",
+                context: "On the power of self-belief"
+            },
+            {
+                quote: "The best time to plant a tree was 20 years ago. The second best time is ____.",
+                author: "Chinese Proverb",
+                answer: "now",
+                context: "Ancient wisdom about taking action"
+            },
+            {
+                quote: "Your limitation—it's only ____.",
+                author: "Unknown",
+                answer: "your imagination",
+                context: "Modern motivational saying"
+            },
+            {
+                quote: "Great things never came from ____.",
+                author: "Unknown",
+                answer: "comfort zones",
+                context: "About pushing boundaries and growth"
+            },
+            {
+                quote: "Dream bigger. Do bigger. ____.",
+                author: "Unknown",
+                answer: "Be bigger",
+                context: "Motivational mantra for students"
+            },
+            {
+                quote: "Don't stop when you're tired. Stop ____.",
+                author: "Unknown",
+                answer: "when you're done",
+                context: "About persistence and completion"
+            },
+            {
+                quote: "Wake up with determination. Go to bed ____.",
+                author: "Unknown",
+                answer: "with satisfaction",
+                context: "Daily motivation for productivity"
+            },
+            {
+                quote: "Do something today that your future self will ____.",
+                author: "Unknown",
+                answer: "thank you for",
+                context: "About making good choices now"
+            }
+        ];
+
+        // Utility Functions
+        function generateRoomCode() {
+            return Math.random().toString(36).substring(2, 8).toUpperCase();
+        }
+
+        function shuffleArray(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            state.screen = screenId.replace('-screen', '');
+        }
+
+        function backToWelcome() {
+            if (state.timer) {
+                clearInterval(state.timer);
+            }
+            showScreen('welcome-screen');
+        }
+
+        // Character count for input
+        document.getElementById('fake-answer')?.addEventListener('input', function() {
+            document.getElementById('char-count').textContent = this.value.length;
+        });
+
+        // Navigation Functions
+        function showCreateRoom() {
+            showScreen('create-room-screen');
+        }
+
+        function showJoinRoom() {
+            showScreen('join-room-screen');
+        }
+
+        // Host Functions
+        function createRoom() {
+            const name = document.getElementById('host-name').value.trim();
+            if (!name) {
+                alert('Please enter your name');
+                return;
+            }
+
+            state.roomId = generateRoomCode();
+            state.isHost = true;
+            state.playerName = name;
+            state.players = [{ name, score: 0, id: 'host' }];
+            state.scores[name] = 0;
+
+            document.getElementById('room-code').textContent = state.roomId;
+            updatePlayerList();
+            showScreen('lobby-screen');
+
+            // Simulate other players joining (for demo)
+            simulatePlayersJoining();
+        }
+
+        function simulatePlayersJoining() {
+            // This simulates other players joining for demonstration
+            // In production, this would be replaced with WebSocket communication
+            setTimeout(() => {
+                if (state.screen === 'lobby' && state.players.length < 20) {
+                    const botNames = ['Alex', 'Jordan', 'Taylor', 'Morgan', 'Casey', 'Riley', 'Avery', 'Quinn'];
+                    const randomName = botNames[Math.floor(Math.random() * botNames.length)];
+                    if (!state.players.find(p => p.name === randomName)) {
+                        state.players.push({ name: randomName, score: 0, id: randomName.toLowerCase() });
+                        state.scores[randomName] = 0;
+                        updatePlayerList();
+                        if (state.players.length >= 3) {
+                            document.getElementById('start-game-btn').disabled = false;
+                        }
+                    }
+                }
+            }, 2000);
+        }
+
+        function updatePlayerList() {
+            const list = document.getElementById('lobby-player-list');
+            document.getElementById('player-count').textContent = state.players.length;
+            
+            list.innerHTML = state.players.map(p => `
+                <div class="player-card">
+                    <strong>${p.name}</strong>
+                    ${p.id === 'host' ? '<br>👑 Host' : ''}
+                </div>
+            `).join('');
+        }
+
+        function joinRoom() {
+            const roomCode = document.getElementById('room-code-input').value.trim().toUpperCase();
+            const name = document.getElementById('player-name').value.trim();
+
+            if (!roomCode || !name) {
+                alert('Please enter both room code and your name');
+                return;
+            }
+
+            state.roomId = roomCode;
+            state.playerName = name;
+            state.isHost = false;
+
+            // In production, this would connect to the actual room
+            // For demo, we'll simulate joining
+            showScreen('waiting-screen');
+
+            // Simulate being added to players
+            setTimeout(() => {
+                state.players.push({ name, score: 0, id: name.toLowerCase() });
+                state.scores[name] = 0;
+            }, 1000);
+        }
+
+        function leaveRoom() {
+            backToWelcome();
+        }
+
+        function startGame() {
+            if (state.players.length < 3) {
+                alert('Need at least 3 players to start');
+                return;
+            }
+
+            state.currentRound = 0;
+            state.quotes = shuffleArray([...quotesDatabase]).slice(0, state.maxRounds);
+            
+            showScreen('instructions-screen');
+            document.getElementById('round-number').textContent = state.currentRound + 1;
+        }
+
+        function startRound() {
+            state.currentRound++;
+            if (state.currentRound > state.maxRounds) {
+                endGame();
+                return;
+            }
+
+            document.getElementById('round-number').textContent = state.currentRound;
+            state.currentQuote = state.quotes[state.currentRound - 1];
+            state.answers = [];
+            state.votes = [];
+
+            showScreen('quote-screen');
+            displayQuote();
+            startTimer(60, 'write-timer', () => {
+                submitAnswer(true);
+            });
+        }
+
+        function displayQuote() {
+            const quote = state.currentQuote;
+            const displayQuote = quote.quote.replace('____', '<span class="blank">__________</span>');
+            document.getElementById('quote-display').innerHTML = `
+                "${displayQuote}"<br>
+                <small>— ${quote.author}</small><br>
+                <small><em>${quote.context}</em></small>
+            `;
+        }
+
+        function submitAnswer(timeUp = false) {
+            if (state.timer) {
+                clearInterval(state.timer);
+            }
+
+            const input = document.getElementById('fake-answer');
+            const answer = input.value.trim();
+
+            if (!timeUp && answer.length < 5) {
+                alert('Please write a longer answer (at least 5 characters)');
+                return;
+            }
+
+            if (!timeUp) {
+                state.answers.push({
+                    text: answer,
+                    player: state.playerName,
+                    isReal: false
+                });
+            }
+
+            // Add real answer and other players' answers (simulated)
+            simulateOtherAnswers();
+
+            // Move to voting phase
+            setTimeout(() => {
+                setupVoting();
+            }, 1000);
+        }
+
+        function simulateOtherAnswers() {
+            // Add the real answer
+            state.answers.push({
+                text: state.currentQuote.answer,
+                player: 'REAL',
+                isReal: true
+            });
+
+            // Simulate other players' answers
+            const fakeAnswers = [
+                "make a difference",
+                "achieve your goals",
+                "find success",
+                "reach higher",
+                "never give up",
+                "stay focused",
+                "work harder",
+                "believe in yourself"
+            ];
+
+            const otherPlayers = state.players.filter(p => p.name !== state.playerName);
+            otherPlayers.forEach((player, index) => {
+                const fakeAnswer = fakeAnswers[index % fakeAnswers.length];
+                state.answers.push({
+                    text: fakeAnswer,
+                    player: player.name,
+                    isReal: false
+                });
+            });
+
+            state.answers = shuffleArray(state.answers);
+        }
+
+        function setupVoting() {
+            showScreen('voting-screen');
+            
+            const quote = state.currentQuote;
+            const displayQuote = quote.quote.replace('____', '<span class="blank">__________</span>');
+            document.getElementById('vote-quote-display').innerHTML = `
+                "${displayQuote}"<br>
+                <small>— ${quote.author}</small>
+            `;
+
+            const optionsGrid = document.getElementById('options-grid');
+            optionsGrid.innerHTML = '';
+
+            state.answers.forEach((answer, index) => {
+                const option = document.createElement('div');
+                option.className = 'option-card';
+                option.textContent = answer.text;
+                option.onclick = () => selectOption(index, option);
+                optionsGrid.appendChild(option);
+            });
+
+            startTimer(30, 'vote-timer', () => {
+                // Auto-submit random choice if time runs out
+                const options = document.querySelectorAll('.option-card');
+                if (options.length > 0) {
+                    const randomIndex = Math.floor(Math.random() * options.length);
+                    selectOption(randomIndex, options[randomIndex]);
+                }
+            });
+        }
+
+        function selectOption(index, element) {
+            if (state.timer) {
+                clearInterval(state.timer);
+            }
+
+            document.querySelectorAll('.option-card').forEach(opt => opt.classList.remove('selected'));
+            element.classList.add('selected');
+
+            const selectedAnswer = state.answers[index];
+            state.votes.push({
+                voter: state.playerName,
+                selected: selectedAnswer,
+                correct: selectedAnswer.isReal
+            });
+
+            setTimeout(() => {
+                showResults();
+            }, 500);
+        }
+
+        function showResults() {
+            showScreen('results-screen');
+
+            const quote = state.currentQuote;
+            const displayQuote = quote.quote.replace('____', `<span class="blank">${quote.answer}</span>`);
+            document.getElementById('results-quote').innerHTML = `
+                "${displayQuote}"<br>
+                <small>— ${quote.author}</small><br>
+                <small><em>${quote.context}</em></small>
+            `;
+
+            // Calculate points
+            calculatePoints();
+
+            // Show feedback
+            const feedbackContainer = document.getElementById('feedback-container');
+            const myVote = state.votes.find(v => v.voter === state.playerName);
+            const myAnswer = state.answers.find(a => a.player === state.playerName);
+
+            let feedbackHTML = '';
+
+            if (myVote && myVote.correct) {
+                feedbackHTML += `<div class="feedback correct">✓ You guessed correctly! +100 points</div>`;
+            } else if (myVote) {
+                feedbackHTML += `<div class="feedback tricked">✗ You were tricked! The real answer was: "${quote.answer}"</div>`;
+            }
+
+            if (myAnswer) {
+                const trickedCount = state.votes.filter(v => v.selected.player === state.playerName && !v.correct).length;
+                if (trickedCount > 0) {
+                    const points = trickedCount * 50;
+                    feedbackHTML += `<div class="feedback success">🎭 You tricked ${trickedCount} player(s)! +${points} points</div>`;
+                }
+            }
+
+            feedbackContainer.innerHTML = feedbackHTML;
+
+            // Update leaderboard
+            updateLeaderboard();
+
+            // Show next round button or end game
+            const nextBtn = document.getElementById('next-round-btn');
+            if (state.currentRound >= state.maxRounds) {
+                nextBtn.textContent = 'See Final Results';
+                nextBtn.onclick = endGame;
+            } else {
+                nextBtn.textContent = 'Next Round';
+                nextBtn.onclick = () => {
+                    showScreen('instructions-screen');
+                    document.getElementById('round-number').textContent = state.currentRound + 1;
+                };
+            }
+        }
+
+        function calculatePoints() {
+            // Points for correct guess
+            state.votes.forEach(vote => {
+                if (vote.correct) {
+                    state.scores[vote.voter] = (state.scores[vote.voter] || 0) + 100;
+                }
+            });
+
+            // Points for tricking others
+            state.answers.forEach(answer => {
+                if (!answer.isReal) {
+                    const trickedCount = state.votes.filter(v => v.selected.player === answer.player && !v.correct).length;
+                    state.scores[answer.player] = (state.scores[answer.player] || 0) + (trickedCount * 50);
+                }
+            });
+
+            // Update player scores
+            state.players.forEach(player => {
+                player.score = state.scores[player.name] || 0;
+            });
+        }
+
+        function updateLeaderboard() {
+            const sorted = [...state.players].sort((a, b) => b.score - a.score);
+            
+            document.getElementById('leaderboard-content').innerHTML = sorted.map((player, index) => `
+                <div class="leaderboard-row">
+                    <span>#${index + 1} ${player.name}</span>
+                    <span>${player.score} pts</span>
+                </div>
+            `).join('');
+        }
+
+        function nextRound() {
+            if (state.currentRound >= state.maxRounds) {
+                endGame();
+            } else {
+                showScreen('instructions-screen');
+                document.getElementById('round-number').textContent = state.currentRound + 1;
+            }
+        }
+
+        function endGame() {
+            showScreen('game-over-screen');
+            
+            const sorted = [...state.players].sort((a, b) => b.score - a.score);
+            
+            document.getElementById('final-leaderboard').innerHTML = sorted.map((player, index) => {
+                let medal = '';
+                if (index === 0) medal = '🥇 ';
+                else if (index === 1) medal = '🥈 ';
+                else if (index === 2) medal = '🥉 ';
+                
+                return `
+                    <div class="leaderboard-row">
+                        <span>${medal}#${index + 1} ${player.name}</span>
+                        <span>${player.score} pts</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function startTimer(seconds, elementId, callback) {
+            if (state.timer) {
+                clearInterval(state.timer);
+            }
+
+            state.timeLeft = seconds;
+            const element = document.getElementById(elementId);
+            element.textContent = seconds;
+
+            state.timer = setInterval(() => {
+                state.timeLeft--;
+                element.textContent = state.timeLeft;
+
+                if (state.timeLeft <= 0) {
+                    clearInterval(state.timer);
+                    callback();
+                }
+            }, 1000);
+        }
+
+        // Initialize
+        console.log('Quote Fill - Classroom Edition loaded!');
+        console.log('This is a demo version. For multiplayer functionality, integrate with a backend server using WebSockets.');
+    </script>
+</body>
+</html>
